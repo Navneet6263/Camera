@@ -1,0 +1,19 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.shootonce.procamera'
+version = '0.1.0'
+
+// Camera2 and MediaRecorder are part of the Android SDK; no extra libraries.
+android {
+  namespace "com.shootonce.procamera"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+  lintOptions {
+    abortOnError false
+  }
+}

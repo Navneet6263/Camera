@@ -1,0 +1,90 @@
+{
+  "name": "shootonce",
+  "version": "0.1.0",
+  "main": "expo-router/entry",
+  "dependencies": {
+    "expo": "~58.1.5",
+    "expo-constants": "~58.0.16",
+    "expo-dev-client": "~58.0.23",
+    "expo-file-system": "~58.0.18",
+    "expo-linking": "~58.0.18",
+    "expo-localization": "~58.0.5",
+    "expo-media-library": "~58.0.15",
+    "expo-router": "~58.1.2",
+    "expo-sensors": "~58.0.5",
+    "expo-sharing": "~58.0.25",
+    "expo-sqlite": "~58.0.20",
+    "expo-status-bar": "~58.0.6",
+    "expo-system-ui": "~58.0.7",
+    "i18next": "^27.2.16",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-i18next": "^18.0.4",
+    "react-native": "0.88.2",
+    "react-native-nitro-image": "^0.15.2",
+    "react-native-nitro-modules": "^0.37.2",
+    "react-native-reanimated": "4.7.1",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0",
+    "react-native-vision-camera": "^5.2.5",
+    "react-native-vision-camera-worklets": "^5.2.5",
+    "react-native-worklets": "0.13.3",
+    "zustand": "^5.1.1"
+  },
+  "devDependencies": {
+    "@testing-library/react-native": "^14.1.1",
+    "@types/jest": "^30.0.0",
+    "@types/react": "~19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-expo": "~58.0.4",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-prettier": "^5.5.7",
+    "jest": "~30.5.2",
+    "jest-expo": "~58.0.18",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.3"
+  },
+  "scripts": {
+    "start": "expo start --dev-client",
+    "android": "expo run:android",
+    "android:device": "expo run:android --device",
+    "ios": "expo run:ios",
+    "prebuild": "expo prebuild --clean",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:core": "jest src/core --coverage",
+    "check:length": "node scripts/check-file-length.mjs",
+    "ci": "npm run typecheck && npm run lint && npm run format:check && npm run check:length && npm run test:core",
+    "build:apk:dev": "eas build --platform android --profile development",
+    "build:apk": "eas build --platform android --profile preview"
+  },
+  "private": true,
+  "jest": {
+    "preset": "jest-expo",
+    "testMatch": [
+      "**/__tests__/**/*.test.ts?(x)"
+    ],
+    "moduleNameMapper": {
+      "^@/(.*)$": "<rootDir>/src/$1",
+      "^@modules/(.*)$": "<rootDir>/modules/$1"
+    },
+    "collectCoverageFrom": [
+      "src/core/**/*.ts",
+      "!src/core/**/__tests__/**",
+      "!src/core/index.ts",
+      "!src/core/engine/contract.ts"
+    ],
+    "coverageThreshold": {
+      "./src/core/": {
+        "branches": 100,
+        "functions": 100,
+        "lines": 100,
+        "statements": 100
+      }
+    }
+  }
+}

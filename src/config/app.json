@@ -1,0 +1,10 @@
+{
+  "name": "ShootOnce",
+  "slug": "shootonce",
+  "scheme": "shootonce",
+  "androidPackage": "com.shootonce.app",
+  "iosBundleId": "com.shootonce.app",
+  "galleryAlbumName": "ShootOnce",
+  "databaseName": "shootonce.db",
+  "easProjectId": "eeae362d-c495-4cd2-8946-fa3f8b0c5b96"
+}

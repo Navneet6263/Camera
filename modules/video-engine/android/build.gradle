@@ -1,0 +1,28 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.shootonce.videoengine'
+version = '0.1.0'
+
+// AndroidX Media3 stable, checked on developer.android.com/jetpack/androidx/releases/media3
+// (2026-12-23). All Media3 artifacts must share one version.
+def media3Version = '1.11.2'
+
+android {
+  namespace "com.shootonce.videoengine"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+  lintOptions {
+    abortOnError false
+  }
+}
+
+dependencies {
+  implementation "androidx.media3:media3-transformer:${media3Version}"
+  implementation "androidx.media3:media3-effect:${media3Version}"
+  implementation "androidx.media3:media3-common:${media3Version}"
+}
