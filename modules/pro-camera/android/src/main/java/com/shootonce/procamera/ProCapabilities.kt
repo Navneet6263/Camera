@@ -74,7 +74,7 @@ object ProCapabilities {
       "focalLengthsMm" to (c.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)?.map { it.toDouble() } ?: emptyList()),
       "sensorWidthMm" to (physical?.width ?: 0f).toDouble(),
       "sensorHeightMm" to (physical?.height ?: 0f).toDouble(),
-      "awbModes" to (c.get(CameraCharacteristics.CONTROL_AWB_AVAILABLE_MODES)?.mapNotNull { AWB_NAMES[it] } ?: emptyList()),
+      "awbModes" to (c.get(CameraCharacteristics.CONTROL_AWB_AVAILABLE_MODES)?.toList()?.mapNotNull { AWB_NAMES[it] } ?: emptyList()),
       "aeCompensation" to mapOf(
         "min" to (compRange?.lower ?: 0),
         "max" to (compRange?.upper ?: 0),

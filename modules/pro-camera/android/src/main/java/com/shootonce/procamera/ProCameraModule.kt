@@ -1,7 +1,7 @@
 package com.shootonce.procamera
 
 import expo.modules.kotlin.Promise
-import expo.modules.kotlin.Queues
+import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module

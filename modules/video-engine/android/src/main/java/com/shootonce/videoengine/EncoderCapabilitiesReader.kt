@@ -24,7 +24,7 @@ object EncoderCapabilitiesReader {
     val hardware = matching.filter(::isHardware)
     // Report the hardware encoder when one exists; that is what exports use.
     val best = (hardware.ifEmpty { matching }).maxByOrNull { maxArea(it, mime) } ?: return null
-    val video = best.getCapabilitiesForType(mime).videoCapabilities
+    val video = best.getCapabilitiesForType(mime).videoCapabilities ?: return null
     return mapOf(
       "codec" to name,
       "hardwareAccelerated" to hardware.isNotEmpty(),
