@@ -52,6 +52,20 @@ storage time left, thermal advice, grid / safe zones / level. Shown only for bac
 report MANUAL_SENSOR. Limits: no HDR/10-bit in Pro mode, logical multi-cameras switch lenses
 only by zoom, preview is portrait letterboxed.
 
+### Multi-view monitor (Pro mode) ✅ code done, waiting for a phone test
+
+The camera stream is drawn on the GPU (`PreviewRenderer.kt`) into several framings at
+once, from one camera output: **Single**, **PiP** (9:16 big + 16:9 window, tap to swap),
+**Split** (9:16 over 16:9) and **Angles** (wide / medium / close tiles). Framings come from
+`src/core/capture/monitor.ts`, the same crop math the export uses. Pro mode now opens on
+every non-LEGACY back camera; manual ISO / shutter only where the sensor allows it.
+
+### Filming yourself alone ✅
+
+30 s and 60 s self-timer (standard and Pro mode) and editor **auto-trim** (on by default):
+the quiet walk to your spot and back to the phone is cut, from the sound of the take
+(`takeBounds` in `src/core/smart/audio.ts`). Library rows show a thumbnail and duration.
+
 ## Phase 2 – Record once, export many ✅ code done, waiting for a phone test
 
 Platform multi-select with live crop previews, draggable crop per variant, speed
