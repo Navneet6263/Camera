@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import type { DynamicRangeId, ResolutionId, TimerSeconds } from '@/core';
+import type { DynamicRangeId, MonitorLayout, ResolutionId, TimerSeconds } from '@/core';
 import { readSetting, writeSetting } from '@/db/settingsRepo';
 
 export type CaptureMode = 'single' | 'dual' | 'pro';
@@ -26,6 +26,10 @@ export interface CapturePrefs {
   zebraIre: number;
   peaking: boolean;
   histogram: boolean;
+  /** Pro mode multi-view: single, PiP, split or angle tiles. */
+  monitorLayout: MonitorLayout;
+  /** PiP / split show 16:9 big and 9:16 small when true. */
+  monitorSwapped: boolean;
 }
 
 export const DEFAULT_PREFS: CapturePrefs = {
@@ -47,6 +51,8 @@ export const DEFAULT_PREFS: CapturePrefs = {
   zebraIre: 100,
   peaking: false,
   histogram: false,
+  monitorLayout: 'pip',
+  monitorSwapped: false,
 };
 
 const KEY = 'capturePrefs';

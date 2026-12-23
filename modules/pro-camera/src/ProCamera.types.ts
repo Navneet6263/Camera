@@ -15,6 +15,17 @@ export type {
   ProVideoSpec,
 } from '../../../src/core/capture/pro';
 
+export interface ProViewportFlat {
+  sx: number;
+  sy: number;
+  sw: number;
+  sh: number;
+  dx: number;
+  dy: number;
+  dw: number;
+  dh: number;
+}
+
 export interface ProCameraModuleApi {
   getCameras(): Promise<ProCameraInfo[]>;
 }
@@ -32,6 +43,8 @@ export interface ProCameraViewProps extends ViewProps {
   active: boolean;
   videoSpec: ProVideoSpec;
   settings: ProSettings;
+  /** Framings drawn by the GPU, flattened from monitorViewports(); empty = whole frame. */
+  viewports?: ProViewportFlat[];
   onReady?: (event: { nativeEvent: { previewWidth: number; previewHeight: number } }) => void;
   onCameraError?: (event: { nativeEvent: { message: string } }) => void;
   onStats?: (event: { nativeEvent: ProStats }) => void;

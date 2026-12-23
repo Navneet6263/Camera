@@ -99,10 +99,13 @@ export function equivalentFocalLength(cam: ProCameraInfo): number | null {
   return Math.round((focal * FULL_FRAME_DIAGONAL_MM) / diagonal);
 }
 
-/** Back cameras with manual sensor control, widest lens first. */
+/**
+ * Back cameras the Pro mode can drive (any level above LEGACY), widest lens first.
+ * Manual ISO / shutter are offered only where `manualSensor` is true.
+ */
 export function proLenses(cameras: readonly ProCameraInfo[]): ProCameraInfo[] {
   return cameras
-    .filter((c) => c.facing === 'back' && c.manualSensor)
+    .filter((c) => c.facing === 'back' && c.hardwareLevel !== 'legacy')
     .map((c) => ({ c, focal: equivalentFocalLength(c) ?? 0 }))
     .sort((a, b) => a.focal - b.focal)
     .map(({ c }) => c);

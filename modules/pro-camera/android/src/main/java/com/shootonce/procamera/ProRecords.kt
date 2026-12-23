@@ -22,6 +22,18 @@ class ProSettingsRecord : Record {
   @Field val fpsMax: Int = 30
 }
 
+/** Mirrors Viewport in src/core/capture/monitor.ts (source and dest rects, flattened). */
+class ProViewportRecord : Record {
+  @Field val sx: Double = 0.0
+  @Field val sy: Double = 0.0
+  @Field val sw: Double = 1.0
+  @Field val sh: Double = 1.0
+  @Field val dx: Double = 0.0
+  @Field val dy: Double = 0.0
+  @Field val dw: Double = 1.0
+  @Field val dh: Double = 1.0
+}
+
 class ProVideoSpecRecord : Record {
   @Field val width: Int = 1920
   @Field val height: Int = 1080

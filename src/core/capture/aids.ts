@@ -50,7 +50,8 @@ export function readingTimeMs(text: string, wordsPerMinute: number): number {
   return Math.round((wordCount(text) / wordsPerMinute) * 60_000);
 }
 
-export const TIMER_OPTIONS = [0, 3, 10] as const;
+/** 30 and 60 s give time to walk to your spot when you film yourself alone. */
+export const TIMER_OPTIONS = [0, 3, 10, 30, 60] as const;
 export type TimerSeconds = (typeof TIMER_OPTIONS)[number];
 
 /** Whole seconds left in a countdown, never negative. */

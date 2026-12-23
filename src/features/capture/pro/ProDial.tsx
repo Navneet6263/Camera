@@ -13,7 +13,9 @@ import {
   type ProCameraInfo,
   type ProSettings,
   type ProStats,
+  TIMER_OPTIONS,
   type ResolutionId,
+  type TimerSeconds,
 } from '@/core';
 import { Chip } from '@/ui/Chip';
 import { Stepper } from '@/ui/Stepper';
@@ -33,6 +35,8 @@ interface Props {
   recording: boolean;
   onPatch: (patch: Partial<ProSettings>) => void;
   onFormat: (patch: { resolution?: ResolutionId; fps?: number }) => void;
+  timer: TimerSeconds;
+  onTimer: (timer: TimerSeconds) => void;
 }
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
@@ -101,12 +105,24 @@ export function ProDial(p: Props) {
             )}
           {p.lens.torch &&
             chip('torch', t('pro.torch'), s.torch, () => p.onPatch({ torch: !s.torch }))}
+          {chip(
+            'timer',
+            p.timer === 0 ? t('capture.timerOff') : `${p.timer}s`,
+            p.timer > 0,
+            () =>
+              p.onTimer(
+                TIMER_OPTIONS[(TIMER_OPTIONS.indexOf(p.timer) + 1) % TIMER_OPTIONS.length] ?? 0,
+              ),
+            t('capture.a11y.timer', { value: p.timer }),
+          )}
         </>
       );
       break;
     case 'shutter': {
       const current = manual ? shutterAngle(s.exposureNs, p.fps) : null;
-      content = (
+      content = !p.lens.manualSensor ? (
+        <Text style={styles.note}>{t('pro.noManual')}</Text>
+      ) : (
         <>
           {autoChip(!manual, () => p.onPatch({ exposureMode: 'auto' }))}
           {SHUTTER_ANGLES.map((a) =>
@@ -127,7 +143,9 @@ export function ProDial(p: Props) {
       break;
     }
     case 'iso':
-      content = (
+      content = !p.lens.manualSensor ? (
+        <Text style={styles.note}>{t('pro.noManual')}</Text>
+      ) : (
         <>
           {autoChip(!manual, () => p.onPatch({ exposureMode: 'auto' }))}
           {isoStopsWithin(p.lens.isoRange).map((iso) =>

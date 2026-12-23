@@ -161,6 +161,12 @@ export function EditorScreen() {
 
         <Section title={t('editor.smart')}>
           <Toggle
+            label={t('editor.autoTrim')}
+            hint={ed.trimIsAuto ? t('editor.autoTrimApplied') : t('editor.autoTrimHint')}
+            value={ed.autoTrim}
+            onChange={ed.setAutoTrim}
+          />
+          <Toggle
             label={t('editor.multicam')}
             hint={t('editor.multicamHint')}
             value={ed.multicam}
@@ -178,7 +184,7 @@ export function EditorScreen() {
             value={ed.splitLongClips}
             onChange={ed.setSplitLongClips}
           />
-          {audioNote && (ed.multicam || ed.removeSilences) && (
+          {audioNote && (ed.autoTrim || ed.multicam || ed.removeSilences) && (
             <Text style={styles.muted} accessibilityLiveRegion="polite">
               {audioNote}
             </Text>

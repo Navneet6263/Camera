@@ -30,6 +30,7 @@ class ProCameraModule : Module() {
       Prop("active") { view: ProCameraView, value: Boolean -> view.setActive(value) }
       Prop("videoSpec") { view: ProCameraView, value: ProVideoSpecRecord -> view.setVideoSpec(value) }
       Prop("settings") { view: ProCameraView, value: ProSettingsRecord -> view.setSettings(value) }
+      Prop("viewports") { view: ProCameraView, value: List<ProViewportRecord> -> view.setViewports(value) }
 
       OnViewDidUpdateProps { view: ProCameraView -> view.commit() }
 

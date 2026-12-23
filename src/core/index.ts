@@ -12,6 +12,7 @@ export * from './capture/aids';
 export * from './capture/analysis';
 export * from './capture/pro';
 export * from './capture/errors';
+export * from './capture/monitor';
 export * from './multicam/angles';
 export * from './multicam/edl';
 export * from './smart/audio';

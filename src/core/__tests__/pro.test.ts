@@ -58,18 +58,16 @@ describe('lenses', () => {
     expect(equivalentFocalLength(cam({ sensorWidthMm: 0, sensorHeightMm: 0 }))).toBeNull();
   });
 
-  it('lists manual back lenses, widest first', () => {
+  it('lists usable back lenses, widest first', () => {
     const tele = cam({ id: '2', focalLengthsMm: [20] });
     const ultra = cam({ id: '1', focalLengthsMm: [2.2] });
     const front = cam({ id: '3', facing: 'front' });
     const auto = cam({ id: '4', manualSensor: false });
     const noFocal = cam({ id: '5', focalLengthsMm: [] });
-    expect(proLenses([tele, cam(), front, ultra, auto, noFocal]).map((c) => c.id)).toEqual([
-      '5',
-      '1',
-      '0',
-      '2',
-    ]);
+    const legacy = cam({ id: '6', hardwareLevel: 'legacy' });
+    const ids = proLenses([tele, cam(), front, ultra, auto, noFocal, legacy]).map((c) => c.id);
+    // Lenses without manual sensor control still get Pro framing; only LEGACY is left out.
+    expect(ids).toEqual(['5', '1', '0', '4', '2']);
   });
 });
 

@@ -6,6 +6,7 @@ import {
   ENVELOPE_WINDOW_MS,
   fullTrim,
   planEditorExport,
+  takeBounds,
   type FrameImage,
   type LoudnessEnvelope,
   type OneShootPlan,
@@ -42,6 +43,11 @@ export interface EditorState {
   setCropCenter: (id: PresetId, center: Point) => void;
   trim: Trim;
   setTrim: (trim: Trim) => void;
+  /** Trim start and end to the sound of the take (cuts walking to and from the phone). */
+  autoTrim: boolean;
+  setAutoTrim: (on: boolean) => void;
+  /** True when the trim shown came from auto-trim. */
+  trimIsAuto: boolean;
   speed: Speed;
   setSpeed: (speed: Speed) => void;
   removeSilences: boolean;
@@ -66,6 +72,17 @@ export function useEditor(projectId: string): EditorState {
   const [multicam, setMulticam] = useState(false);
   const [splitLongClips, setSplitLongClips] = useState(true);
   const [envelope, setEnvelope] = useState<LoadState<LoudnessEnvelope> | null>(null);
+  const [autoTrim, setAutoTrimState] = useState(true);
+
+  const startAnalysis = (p: Project) => {
+    const engine = getVideoEngine();
+    if (!p.hasAudio || !engine) return;
+    setEnvelope({ kind: 'loading' });
+    engine
+      .analyzeAudio(p.masterUri, ENVELOPE_WINDOW_MS)
+      .then((value) => setEnvelope({ kind: 'ready', value }))
+      .catch((e: unknown) => setEnvelope({ kind: 'error', message: message(e) }));
+  };
 
   useEffect(() => {
     let active = true;
@@ -73,6 +90,8 @@ export function useEditor(projectId: string): EditorState {
       .then((p) => {
         if (!active) return;
         setProject(p ? { kind: 'ready', value: p } : { kind: 'error', message: 'not found' });
+        // Auto-trim is on by default, so the sound is read as soon as the project opens.
+        if (p) startAnalysis(p);
       })
       .catch((e: unknown) => active && setProject({ kind: 'error', message: message(e) }));
     return () => {
@@ -97,18 +116,23 @@ export function useEditor(projectId: string): EditorState {
     };
   }, [ready]);
 
-  // Audio is analysed once, when silence removal or multi-cam is first switched on.
+  // Audio is analysed once; a smart option switched on later reuses the result.
   const analyseAudioOnce = () => {
-    const engine = getVideoEngine();
-    if (envelope !== null || !ready?.hasAudio || !engine) return;
-    setEnvelope({ kind: 'loading' });
-    engine
-      .analyzeAudio(ready.masterUri, ENVELOPE_WINDOW_MS)
-      .then((value) => setEnvelope({ kind: 'ready', value }))
-      .catch((e: unknown) => setEnvelope({ kind: 'error', message: message(e) }));
+    if (envelope === null && ready) startAnalysis(ready);
   };
 
-  const trim = trimState ?? fullTrim(ready?.durationMs ?? 0);
+  const autoBounds = useMemo(
+    () =>
+      autoTrim && ready && envelope?.kind === 'ready'
+        ? takeBounds(envelope.value, ready.durationMs)
+        : null,
+    [autoTrim, ready, envelope],
+  );
+  // A trim the user dragged wins; otherwise the auto-trim, otherwise everything.
+  const trim =
+    trimState ??
+    (autoBounds && ready ? clampTrim(autoBounds, ready.durationMs) : null) ??
+    fullTrim(ready?.durationMs ?? 0);
 
   const plan = useMemo(() => {
     if (!ready || presetIds.length === 0) return null;
@@ -145,6 +169,14 @@ export function useEditor(projectId: string): EditorState {
     setCropCenter: (id, center) => setCropCenters((c) => ({ ...c, [id]: center })),
     trim,
     setTrim: (next) => setTrimState(ready ? clampTrim(next, ready.durationMs) : next),
+    autoTrim,
+    setAutoTrim: (on) => {
+      setAutoTrimState(on);
+      // Switching either way drops a dragged trim so the choice is visible at once.
+      setTrimState(null);
+      if (on) analyseAudioOnce();
+    },
+    trimIsAuto: trimState === null && autoBounds !== null,
     speed,
     setSpeed,
     removeSilences,

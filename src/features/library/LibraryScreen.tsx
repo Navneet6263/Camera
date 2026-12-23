@@ -10,6 +10,8 @@ import { listProjects } from '@/db/projectsRepo';
 import { Button } from '@/ui/Button';
 import { colors, spacing } from '@/ui/theme';
 
+import { Thumbnail } from './Thumbnail';
+
 function resolutionLabel(p: Project): string {
   const short = Math.min(p.width, p.height);
   if (short >= 4320) return '8K';
@@ -65,7 +67,6 @@ export function LibraryScreen() {
         }
         renderItem={({ item }) => {
           const summary = [
-            formatDuration(item.durationMs),
             resolutionLabel(item),
             item.frameRate > 0 ? `${Math.round(item.frameRate)} fps` : null,
             item.isHdr ? 'HDR' : null,
@@ -77,12 +78,15 @@ export function LibraryScreen() {
             <Pressable
               style={({ pressed }) => [styles.row, pressed && styles.pressed]}
               accessibilityRole="button"
-              accessibilityLabel={`${date.format(item.createdAt)}, ${summary}`}
+              accessibilityLabel={`${date.format(item.createdAt)}, ${formatDuration(item.durationMs)}, ${summary}`}
               accessibilityHint={t('library.openHint')}
               onPress={() => router.push({ pathname: '/editor/[id]', params: { id: item.id } })}
             >
-              <Text style={styles.title}>{date.format(item.createdAt)}</Text>
-              <Text style={styles.meta}>{summary}</Text>
+              <Thumbnail project={item} />
+              <View style={styles.info}>
+                <Text style={styles.title}>{date.format(item.createdAt)}</Text>
+                <Text style={styles.meta}>{summary}</Text>
+              </View>
             </Pressable>
           );
         }}
@@ -97,7 +101,15 @@ const styles = StyleSheet.create({
   header: { gap: spacing.sm, marginBottom: spacing.sm },
   pressed: { opacity: 0.7 },
   empty: { color: colors.textMuted, fontSize: 16, textAlign: 'center', marginTop: 48 },
-  row: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.md, gap: 4 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    padding: spacing.sm,
+  },
+  info: { flex: 1, gap: 4 },
   title: { color: colors.text, fontSize: 16, fontWeight: '600' },
   meta: { color: colors.textMuted, fontSize: 14 },
 });

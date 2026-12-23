@@ -205,7 +205,10 @@
       "trimStart": "Trim start",
       "trimEnd": "Trim end",
       "speed": "Speed {{speed}} times"
-    }
+    },
+    "autoTrim": "Auto-trim start and end",
+    "autoTrimHint": "Cuts the quiet part at the start and end, like walking to your spot and back to the phone.",
+    "autoTrimApplied": "Trimmed to where the sound starts and ends. Drag the trim to change it."
   },
   "export": {
     "empty": "No exports yet. Open a recording in the library to export it.",
@@ -278,7 +281,23 @@
       "evPlus": "Raise exposure",
       "audio": "Audio level {{level}}",
       "lens": "{{mm}} millimetre lens",
-      "lensId": "Camera {{id}}"
-    }
+      "lensId": "Camera {{id}}",
+      "layout": "Preview layout: {{layout}}",
+      "layoutHint": "Switch between one framing, picture-in-picture, split screen and shot angles",
+      "framing": "{{framing}} framing",
+      "swapFraming": "{{framing}} framing. Double tap to make it the big one"
+    },
+    "layout": {
+      "single": "Single",
+      "pip": "PiP",
+      "split": "Split",
+      "angles": "Angles"
+    },
+    "shot": {
+      "wide": "Wide",
+      "medium": "Medium",
+      "close": "Close"
+    },
+    "noManual": "This camera does not allow manual ISO or shutter. Exposure stays automatic; use EV to brighten or darken."
   }
 }

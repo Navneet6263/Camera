@@ -21,8 +21,10 @@ import { ShutterBar } from '../components/ShutterBar';
 import { useDeviceRotation } from '../hooks/useDeviceRotation';
 import { useHorizon } from '../hooks/useHorizon';
 import { AudioMeter } from './AudioMeter';
+import { MonitorOverlay } from './MonitorOverlay';
 import { ProDial } from './ProDial';
 import { ProHud, type ProParam } from './ProHud';
+import { useMonitor } from './useMonitor';
 import { useProCamera } from './useProCamera';
 
 interface Props {
@@ -50,6 +52,7 @@ export function ProCapture(p: Props) {
   const free = useFreeSpace();
   const thermal = useThermalState();
   const recording = pro.phase === 'recording';
+  const monitor = useMonitor(layout, pro.lens, rotation);
 
   // Leaving the app or the screen ends the take cleanly instead of losing it.
   const { phase, stop } = pro;
@@ -57,10 +60,35 @@ export function ProCapture(p: Props) {
     if ((!appActive || !focused) && phase === 'recording' && ref.current) stop(ref.current);
   }, [appActive, focused, phase, stop]);
 
+  // Rotation is read when the take really starts, after any countdown.
+  const begin = () => {
+    if (ref.current)
+      pro.start(ref.current, recordingRotation(pro.lens.sensorOrientation, rotation));
+  };
+  const beginRef = useRef(begin);
+  useEffect(() => {
+    beginRef.current = begin;
+  });
+
+  // Self-timer: time to walk to your spot when filming alone.
+  const [countdown, setCountdown] = useState<number | null>(null);
+  useEffect(() => {
+    if (countdown === null) return;
+    const id = setTimeout(() => {
+      if (!appActive || !focused) setCountdown(null);
+      else if (countdown <= 1) {
+        setCountdown(null);
+        beginRef.current();
+      } else setCountdown(countdown - 1);
+    }, 1000);
+    return () => clearTimeout(id);
+  }, [countdown, appActive, focused]);
+
   const onRecord = () => {
     if (!ref.current) return;
     setOpen(null);
-    pro.start(ref.current, recordingRotation(pro.lens.sensorOrientation, rotation));
+    if (prefs.timer > 0) setCountdown(prefs.timer);
+    else begin();
   };
 
   return (
@@ -74,28 +102,46 @@ export function ProCapture(p: Props) {
         settings={pro.settings}
         onStats={(e) => pro.setStats(e.nativeEvent)}
         onCameraError={(e) => pro.setError(e.nativeEvent.message)}
-        onReady={() => pro.setError(null)}
+        onReady={(e) => {
+          pro.setError(null);
+          monitor.onPreviewSize(e.nativeEvent.previewWidth, e.nativeEvent.previewHeight);
+        }}
+        viewports={monitor.flat}
       />
-      <Overlays
-        container={layout}
-        landscape={rotation === 90 || rotation === 270}
-        showZones={prefs.safeZones}
-        showGrid={prefs.grid}
-        roll={roll}
-      />
-      <SafeAreaView style={StyleSheet.absoluteFill} pointerEvents="box-none">
-        <ProHud
-          lens={pro.lens}
-          resolution={pro.resolution}
-          fps={pro.fps}
-          codec={pro.spec.codec}
-          settings={pro.settings}
-          stats={pro.stats}
-          recording={recording}
-          startedAt={pro.startedAt}
-          open={open}
-          onOpen={setOpen}
+      {monitor.layout === 'single' ? (
+        <Overlays
+          container={layout}
+          landscape={rotation === 90 || rotation === 270}
+          showZones={prefs.safeZones}
+          showGrid={prefs.grid}
+          roll={roll}
         />
+      ) : (
+        <MonitorOverlay
+          viewports={monitor.viewports}
+          view={layout}
+          primaryLabel={monitor.primaryLabel}
+          secondaryLabel={monitor.secondaryLabel}
+          onSwap={recording ? null : monitor.swap}
+        />
+      )}
+      <SafeAreaView style={StyleSheet.absoluteFill} pointerEvents="box-none">
+        <View
+          onLayout={(e) => monitor.setFreeTop(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
+        >
+          <ProHud
+            lens={pro.lens}
+            resolution={pro.resolution}
+            fps={pro.fps}
+            codec={pro.spec.codec}
+            settings={pro.settings}
+            stats={pro.stats}
+            recording={recording}
+            startedAt={pro.startedAt}
+            open={open}
+            onOpen={setOpen}
+          />
+        </View>
         {open && (
           <ProDial
             param={open}
@@ -109,6 +155,8 @@ export function ProCapture(p: Props) {
             recording={pro.phase !== 'idle'}
             onPatch={pro.patch}
             onFormat={setPrefs}
+            timer={prefs.timer}
+            onTimer={(timer) => setPrefs({ timer })}
           />
         )}
         {pro.error && (
@@ -116,7 +164,11 @@ export function ProCapture(p: Props) {
             {t('pro.error', { message: pro.error })}
           </Text>
         )}
-        <View style={styles.bottom} pointerEvents="box-none">
+        <View
+          style={styles.bottom}
+          pointerEvents="box-none"
+          onLayout={(e) => monitor.setFreeBottom(e.nativeEvent.layout.y)}
+        >
           <RecordingHud
             recording={recording}
             hideTime
@@ -128,6 +180,15 @@ export function ProCapture(p: Props) {
             onSwitchTo1080p={() => setPrefs({ resolution: '1080p' })}
           />
           <View style={styles.strip}>
+            <Chip
+              label={t(`pro.layout.${monitor.layout}`)}
+              selected={monitor.layout !== 'single'}
+              accessibilityLabel={t('pro.a11y.layout', {
+                layout: t(`pro.layout.${monitor.layout}`),
+              })}
+              accessibilityHint={t('pro.a11y.layoutHint')}
+              onPress={monitor.cycleLayout}
+            />
             <AudioMeter peak={pro.stats?.audioPeak ?? -1} enabled={pro.spec.audio} />
             {p.lenses.length > 1 && !recording && (
               <View style={styles.lenses}>
@@ -150,23 +211,42 @@ export function ProCapture(p: Props) {
             )}
           </View>
           <ShutterBar
-            phase={pro.phase === 'starting' ? 'saving' : pro.phase}
+            phase={
+              countdown !== null ? 'countdown' : pro.phase === 'starting' ? 'saving' : pro.phase
+            }
             mode="pro"
             modes={p.modes}
             onRecord={onRecord}
             onStop={() => ref.current && pro.stop(ref.current)}
-            onCancelCountdown={() => undefined}
+            onCancelCountdown={() => setCountdown(null)}
             onMode={(mode) => setPrefs({ mode })}
             onLibrary={p.onLibrary}
           />
         </View>
       </SafeAreaView>
+      {countdown !== null && (
+        <View style={styles.countdown} pointerEvents="none">
+          <Text style={styles.countdownText} accessibilityLiveRegion="assertive">
+            {countdown}
+          </Text>
+        </View>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#000' },
+  countdown: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  countdownText: { color: colors.text, fontSize: 120, fontWeight: '800' },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: spacing.lg, gap: spacing.md },
   strip: {
     flexDirection: 'row',

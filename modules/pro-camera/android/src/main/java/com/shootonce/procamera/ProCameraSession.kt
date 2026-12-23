@@ -43,6 +43,12 @@ class ProCameraSession(
   private val handler = Handler(thread.looper)
   private val manager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
   private val characteristics = manager.getCameraCharacteristics(cameraId)
+
+  /** Width / height of a buffer of this size as shown upright in the phone's natural orientation. */
+  fun uprightAspect(size: Size): Float {
+    val orientation = characteristics.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 90
+    return if (orientation % 180 == 90) size.height.toFloat() / size.width else size.width.toFloat() / size.height
+  }
   private val recorderSurface: Surface = MediaCodec.createPersistentInputSurface()
   private val recorder = ProRecorder(context, spec, recorderSurface)
 

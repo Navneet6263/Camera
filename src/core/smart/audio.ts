@@ -104,3 +104,35 @@ export function clipToTrim(ranges: readonly TimeRange[], trim: Trim): TimeRange[
     }))
     .filter((r) => r.endMs > r.startMs);
 }
+
+/**
+ * Sounds shorter than this at the edges of a take are treated as handling noise
+ * (putting the phone down, picking it up), not as the take itself. Engineering
+ * starting point, not a measured constant; the user can still drag the trim.
+ */
+export const MIN_TAKE_SOUND_MS = 500;
+
+/**
+ * Where the real take is: from the first to the last sustained sound, with
+ * `padMs` kept around it. Cuts the quiet walk to the spot after starting the
+ * recording and the walk back to the phone before stopping. Null when the clip
+ * has no sustained sound, so nothing is cut.
+ */
+export function takeBounds(
+  env: LoudnessEnvelope,
+  durationMs: number,
+  options: SilenceOptions = DEFAULT_SILENCE_OPTIONS,
+  minSoundMs = MIN_TAKE_SOUND_MS,
+): TimeRange | null {
+  const total = Math.min(durationMs, envelopeDurationMs(env));
+  const sounds = keepSegments(total, detectSilences(env, options), 0).filter(
+    (r) => r.endMs - r.startMs >= minSoundMs,
+  );
+  const first = sounds[0];
+  const last = sounds[sounds.length - 1];
+  if (!first || !last) return null;
+  return {
+    startMs: Math.max(0, first.startMs - options.padMs),
+    endMs: Math.min(durationMs, last.endMs + options.padMs),
+  };
+}

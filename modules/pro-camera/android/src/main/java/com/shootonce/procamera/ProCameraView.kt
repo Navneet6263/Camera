@@ -1,7 +1,6 @@
 package com.shootonce.procamera
 
 import android.content.Context
-import android.graphics.Matrix
 import android.graphics.SurfaceTexture
 import android.os.Handler
 import android.os.Looper
@@ -12,8 +11,9 @@ import expo.modules.kotlin.viewevent.EventDispatcher
 import expo.modules.kotlin.views.ExpoView
 
 /**
- * Camera2 preview for the Pro mode. The app is portrait-only, so the landscape
- * sensor buffer is shown upright and scaled to fit ("contain") inside the view.
+ * Camera2 preview for the Pro mode. The camera draws into a texture owned by
+ * PreviewRenderer, which paints the main preview and any extra framings (PiP,
+ * split, angle tiles) into this view on the GPU.
  */
 class ProCameraView(context: Context, appContext: AppContext) :
   ExpoView(context, appContext),
@@ -29,6 +29,10 @@ class ProCameraView(context: Context, appContext: AppContext) :
   private val textureView = TextureView(context)
   private var session: ProCameraSession? = null
   private var previewSize: Size? = null
+  private var renderer: PreviewRenderer? = null
+  /** Texture the camera draws into; null until the renderer is ready. */
+  private var cameraTexture: SurfaceTexture? = null
+  private var viewports: List<PreviewRenderer.Viewport> = emptyList()
 
   private var cameraId: String? = null
   private var active = false
@@ -62,6 +66,16 @@ class ProCameraView(context: Context, appContext: AppContext) :
     spec = value
   }
 
+  fun setViewports(value: List<ProViewportRecord>) {
+    viewports = value.map {
+      PreviewRenderer.Viewport(
+        it.sx.toFloat(), it.sy.toFloat(), it.sw.toFloat(), it.sh.toFloat(),
+        it.dx.toFloat(), it.dy.toFloat(), it.dw.toFloat(), it.dh.toFloat(),
+      )
+    }
+    renderer?.setViewports(viewports)
+  }
+
   fun setSettings(value: ProSettingsRecord) {
     settings = value
     session?.update(value)
@@ -70,7 +84,7 @@ class ProCameraView(context: Context, appContext: AppContext) :
   /** Called after each batch of prop changes: open, reopen or close as needed. */
   fun commit() {
     val key = "${cameraId}|${spec.width}x${spec.height}@${spec.fps}|${spec.codec}|${spec.videoBitrate}|${spec.audio}"
-    val shouldRun = active && cameraId != null && textureView.isAvailable
+    val shouldRun = active && cameraId != null && cameraTexture != null
     if (!shouldRun) {
       closeSession()
       return
@@ -103,13 +117,13 @@ class ProCameraView(context: Context, appContext: AppContext) :
 
   private fun openSession() {
     val id = cameraId ?: return
-    val texture = textureView.surfaceTexture ?: return
+    val texture = cameraTexture ?: return
     try {
       val s = ProCameraSession(context, id, spec, sessionListener)
       val size = s.choosePreviewSize()
       previewSize = size
       session = s
-      updateTransform()
+      renderer?.setContentAspect(s.uprightAspect(size))
       s.open(texture, size, settings)
     } catch (e: Exception) {
       onCameraError(mapOf("message" to (e.message ?: "Camera could not be opened")))
@@ -158,40 +172,29 @@ class ProCameraView(context: Context, appContext: AppContext) :
     }
   }
 
-  /** Shows the buffer upright (portrait) and letterboxed inside the view. */
-  private fun updateTransform() {
-    val size = previewSize ?: return
-    val w = width.toFloat()
-    val h = height.toFloat()
-    if (w <= 0f || h <= 0f) return
-    // Camera buffers are landscape; in a portrait app the content aspect is height:width.
-    val contentAspect = size.height.toFloat() / size.width
-    val viewAspect = w / h
-    val matrix = Matrix()
-    if (viewAspect > contentAspect) {
-      matrix.setScale((h * contentAspect) / w, 1f, w / 2, h / 2)
-    } else {
-      matrix.setScale(1f, (w / contentAspect) / h, w / 2, h / 2)
-    }
-    textureView.setTransform(matrix)
-  }
-
-  override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-    super.onSizeChanged(w, h, oldw, oldh)
-    updateTransform()
-  }
-
   override fun onSurfaceTextureAvailable(surface: SurfaceTexture, width: Int, height: Int) {
-    commit()
+    val r = PreviewRenderer(surface)
+    renderer = r
+    r.setViewports(viewports)
+    r.start(
+      width,
+      height,
+      onInput = { texture -> main.post { if (renderer === r) { cameraTexture = texture; commit() } } },
+      onError = { message -> main.post { onCameraError(mapOf("message" to message)) } },
+    )
   }
 
   override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, width: Int, height: Int) {
-    updateTransform()
+    renderer?.setViewSize(width, height)
   }
 
   override fun onSurfaceTextureDestroyed(surface: SurfaceTexture): Boolean {
     closeSession()
-    return true
+    cameraTexture = null
+    renderer?.release()
+    renderer = null
+    // The renderer releases the texture once its EGL surface is gone.
+    return false
   }
 
   override fun onSurfaceTextureUpdated(surface: SurfaceTexture) = Unit
