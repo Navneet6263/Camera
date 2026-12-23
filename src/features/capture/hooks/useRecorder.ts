@@ -30,7 +30,9 @@ export interface RecorderState {
   cancelCountdown: () => void;
 }
 
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+/** First line only: native errors carry a Java stack trace that means nothing on screen. */
+const message = (e: unknown) =>
+  (e instanceof Error ? e.message : String(e)).trim().split('\n')[0] ?? '';
 
 export function useRecorder(
   targets: readonly RecordTarget[],

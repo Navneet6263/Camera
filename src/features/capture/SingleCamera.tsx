@@ -13,6 +13,7 @@ import {
 
 import {
   masterBitrate,
+  cameraErrorText,
   pickFps,
   pickResolution,
   RESOLUTIONS,
@@ -39,6 +40,9 @@ interface Props {
 }
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+/** How long a camera error stays on screen. */
+const ERROR_VISIBLE_MS = 6000;
 
 export function SingleCamera({ micGranted, modes, onSaved, onLibrary }: Props) {
   const { t } = useTranslation();
@@ -94,7 +98,17 @@ export function SingleCamera({ micGranted, modes, onSaved, onLibrary }: Props) {
   const [controller, setController] = useState<CameraController | undefined>();
   const [landscape, setLandscape] = useState(false);
   const [selectedFps, setSelectedFps] = useState<number | undefined>();
-  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [cameraError, setCameraErrorText] = useState<string | null>(null);
+  // Raw native messages become one readable line; harmless start-up errors are dropped.
+  const setCameraError = useCallback((raw: string) => {
+    const text = cameraErrorText(raw);
+    if (text) setCameraErrorText(text);
+  }, []);
+  useEffect(() => {
+    if (!cameraError) return;
+    const id = setTimeout(() => setCameraErrorText(null), ERROR_VISIBLE_MS);
+    return () => clearTimeout(id);
+  }, [cameraError]);
   const isFocused = useIsFocused();
   const appActive = useAppActive();
 
@@ -115,12 +129,15 @@ export function SingleCamera({ micGranted, modes, onSaved, onLibrary }: Props) {
     const codecs = videoOutput.getSupportedVideoCodecs();
     const codec = hevc && codecs.includes('h265') ? 'h265' : 'h264';
     videoOutput.setOutputSettings({ codec }).catch((e: unknown) => setCameraError(message(e)));
-  }, [videoOutput, hevc]);
+  }, [videoOutput, hevc, setCameraError]);
 
-  const onZoom = useCallback((z: number) => {
-    // Animated, so a lens change while recording looks smooth.
-    cameraRef.current?.startZoomAnimation(z, 4).catch((e: unknown) => setCameraError(message(e)));
-  }, []);
+  const onZoom = useCallback(
+    (z: number) => {
+      // Animated, so a lens change while recording looks smooth.
+      cameraRef.current?.startZoomAnimation(z, 4).catch((e: unknown) => setCameraError(message(e)));
+    },
+    [setCameraError],
+  );
 
   const onMeteringLock = useCallback(async (locked: boolean) => {
     const cam = cameraRef.current;
